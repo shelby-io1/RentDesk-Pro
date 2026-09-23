@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>RentDesk Pro</title>
+    <link rel="icon" type="image/png" href="/icon.png" />
+    <link rel="shortcut icon" href="/favicon.ico" />
+    <script>
+      window.onerror = function(message, source, lineno, colno, error) {
+        var errStr = "JS Error: " + message + " at " + source + ":" + lineno + ":" + colno;
+        if (window.javaBridge && window.javaBridge.log) {
+          window.javaBridge.log(errStr);
+        }
+        // Show error on screen so it's visible even without the bridge
+        var el = document.createElement('div');
+        el.style.cssText = 'position:fixed;top:0;left:0;right:0;background:red;color:white;padding:12px 16px;z-index:99999;font:12px monospace;white-space:pre-wrap;word-break:break-all';
+        el.textContent = errStr;
+        document.body.appendChild(el);
+        return false;
+      };
+      
+      var originalLog = console.log;
+      console.log = function() {
+        var args = Array.prototype.slice.call(arguments).map(function(arg) {
+          return typeof arg === 'object' ? JSON.stringify(arg) : arg;
+        }).join(' ');
+        if (window.javaBridge && window.javaBridge.log) {
+          window.javaBridge.log("JS Log: " + args);
+        } else {
+          originalLog.apply(console, arguments);
+        }
+      };
+
+      var originalError = console.error;
+      console.error = function() {
+        var args = Array.prototype.slice.call(arguments).map(function(arg) {
+          return typeof arg === 'object' ? JSON.stringify(arg) : arg;
+        }).join(' ');
+        if (window.javaBridge && window.javaBridge.log) {
+          window.javaBridge.log("JS Error: " + args);
+        } else {
+          originalError.apply(console, arguments);
+        }
+      };
+    </script>
+    <style>
+      /* Pre-CSS anti-flash: match surface color before any stylesheet loads */
+      html { background: #fcf8ff; }
+      html.dark { background: #12121c; }
+    </style>
+    <script>
+      // Mark desktop (JavaFX WebView) mode: weaker GPU compositing, so costly
+      // effects are disabled via CSS overrides in index.css
+      if (new URLSearchParams(window.location.search).get('desktop') === 'true') {
+        document.documentElement.classList.add('desktop');
+      }
+      // Apply saved dark mode before first paint to avoid a white flash
+      try {
+        var saved = JSON.parse(localStorage.getItem('rental_hub_settings') || 'null');
+        if (saved && saved[0] && saved[0].darkMode) {
+          document.documentElement.classList.add('dark');
+        }
+      } catch (e) {}
+    </script>
+    <!-- Fonts preconnected and loaded immediately for smooth anti-glitch typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Manrope:wght@600;700;800&display=swap">
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
+

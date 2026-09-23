@@ -1,0 +1,166 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Manrope", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+
+  --color-primary: #3525cd;
+  --color-primary-container: #4f46e5;
+  --color-on-primary: #ffffff;
+  --color-on-primary-container: #dad7ff;
+
+  --color-surface: #fcf8ff;
+  --color-surface-dim: #dcd8e5;
+  --color-surface-bright: #fcf8ff;
+  --color-surface-container-lowest: #ffffff;
+  --color-surface-container-low: #f5f2ff;
+  --color-surface-container: #f0ecf9;
+  --color-surface-container-high: #eae6f4;
+  --color-surface-container-highest: #e4e1ee;
+  
+  --color-on-surface: #1b1b24;
+  --color-on-surface-variant: #464555;
+  
+  --color-outline: #777587;
+  --color-outline-variant: #c7c4d8;
+
+  --color-error: #ba1a1a;
+  --color-on-error: #ffffff;
+
+  --color-tertiary: #7e3000;
+  --color-tertiary-container: #a44100;
+  --color-on-tertiary: #ffffff;
+
+  --radius-xl: 1.5rem;
+  --radius-lg: 1rem;
+  --radius-md: 0.75rem;
+
+  --spacing-sidebar: 280px;
+  --spacing-header: 64px;
+}
+
+/* JavaFX WebView has weak GPU compositing - backdrop blur forces expensive
+   repaints there. The fallback translucent backgrounds (e.g. surface at 80
+   percent opacity) already look fine without the frost effect. */
+html.desktop .glass,
+html.desktop [class*="backdrop-blur"],
+html.desktop [style*="backdrop-filter"] {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+@layer base {
+  /* Anti-flash background & font smoothing */
+  html, body {
+    background-color: #fcf8ff;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    @apply bg-surface text-on-surface font-sans;
+  }
+
+  h1, h2, h3, h4 {
+    @apply font-display font-bold tracking-tight;
+  }
+
+  /* JavaFX WebKit renders native <select> widgets and ignores border-radius /
+     background classes unless appearance is reset. The native dropdown arrow
+     disappears with appearance:none, so re-add a themed chevron. */
+  select {
+    -webkit-appearance: none;
+    appearance: none;
+    background-color: var(--color-surface-container-low) !important;
+    color: var(--color-on-surface) !important;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23464555' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+    padding-right: 34px !important;
+  }
+}
+
+.glass {
+  @apply bg-surface/80 backdrop-blur-md border-b border-outline-variant;
+}
+
+.card-shadow {
+  box-shadow: 0px 4px 12px rgba(0,0,0,0.03);
+}
+
+.custom-scrollbar {
+  overscroll-behavior: contain;
+}
+.custom-scrollbar::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  @apply bg-outline-variant/50 rounded-full;
+  transition: background-color 150ms ease;
+}
+.custom-scrollbar:hover::-webkit-scrollbar-thumb {
+  @apply bg-outline-variant;
+}
+
+@keyframes splashFadeIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes splashFadeOut {
+  0% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.04);
+  }
+}
+
+@keyframes appFadeIn {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+.animate-splash-in {
+  animation: splashFadeIn 1s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-splash-out {
+  animation: splashFadeOut 0.9s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+.animate-app-in {
+  animation: appFadeIn 0.8s ease-out forwards;
+}
+
+@keyframes floatingBuilding {
+  0%, 100% {
+    transform: translateY(-12px);
+  }
+  50% {
+    transform: translateY(12px);
+  }
+}
+
+.animate-floating-building {
+  animation: floatingBuilding 2.5s ease-in-out infinite;
+}
+
+
