@@ -3,6 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
 import os
+import sys
 from backend.routers.api import router as api_router
 from backend.database import migrate
 
@@ -22,7 +23,11 @@ app.add_middleware(
 
 app.include_router(api_router)
 
-BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if getattr(sys, "frozen", False) and hasattr(sys, "_MEIPASS"):
+    BASE_DIR = sys._MEIPASS
+else:
+    BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
 FRONTEND_DIST = os.path.join(BASE_DIR, "frontend", "dist")
 
 @app.get("/health")

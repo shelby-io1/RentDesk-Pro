@@ -1,12 +1,34 @@
 import sqlite3
 import os
+import sys
 import logging
 
 logger = logging.getLogger("rentdesk_db")
 
-# Path to rentdesk_pro.db in the root project folder
-BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DB_PATH = os.path.join(BASE_DIR, "rentdesk_pro.db")
+def get_db_path() -> str:
+    """Resolve the SQLite database path.
+    - Respects RENTDESK_DB_PATH environment variable if set.
+    - When running as a packaged desktop app (PyInstaller frozen), stores the DB
+      in %APPDATA%\\RentDesk Pro\\rentdesk_pro.db so user data persists across updates.
+    - In development, uses rentdesk_pro.db in the project root folder.
+    """
+    env_path = os.environ.get("RENTDESK_DB_PATH")
+    if env_path:
+        parent = os.path.dirname(os.path.abspath(env_path))
+        if parent:
+            os.makedirs(parent, exist_ok=True)
+        return env_path
+
+    if getattr(sys, "frozen", False):
+        appdata = os.environ.get("APPDATA") or os.path.expanduser("~")
+        data_dir = os.path.join(appdata, "RentDesk Pro")
+        os.makedirs(data_dir, exist_ok=True)
+        return os.path.join(data_dir, "rentdesk_pro.db")
+
+    base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    return os.path.join(base_dir, "rentdesk_pro.db")
+
+DB_PATH = get_db_path()
 
 def get_connection():
     conn = sqlite3.connect(DB_PATH, check_same_thread=False, timeout=10.0)
@@ -72,11 +94,116 @@ def _column_exists(table: str, column: str) -> bool:
                 pass
 
 def migrate():
-    """Add any missing columns to keep the DB schema in sync with the frontend."""
+    """Create tables if starting with a fresh DB and add any missing columns."""
     conn = None
     try:
         conn = get_connection()
         cursor = conn.cursor()
+
+        # Create base tables for clean first-run installations
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS properties (
+                id TEXT PRIMARY KEY,
+                name TEXT,
+                location TEXT,
+                city TEXT,
+                type TEXT,
+                rent REAL,
+                status TEXT,
+                vacantSince TEXT,
+                images TEXT,
+                electricityBill TEXT,
+                gasBill TEXT,
+                internetBill TEXT,
+                waterBill TEXT,
+                tax TEXT,
+                documents TEXT,
+                marlas REAL,
+                kanals REAL,
+                size TEXT,
+                annualRent REAL,
+                notes TEXT,
+                ownershipType TEXT DEFAULT 'solo',
+                partnershipPercent REAL,
+                partnerName TEXT,
+                propertyManager TEXT,
+                rentFrequency TEXT DEFAULT 'Monthly',
+                rentMode TEXT DEFAULT 'cash',
+                cropRents TEXT DEFAULT '[]',
+                irrigationType TEXT DEFAULT 'irrigated'
+            )
+        """)
+
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS tenants (
+                id TEXT PRIMARY KEY,
+                name TEXT,
+                phones TEXT,
+                cnic TEXT,
+                propertyId TEXT,
+                startDate TEXT,
+                endDate TEXT,
+                status TEXT,
+                photoUrl TEXT,
+                documents TEXT,
+                securityDeposit REAL,
+                depositRefunded INTEGER,
+                rentDeadlineDay INTEGER,
+                notes TEXT,
+                advanceBalance REAL DEFAULT 0.0
+            )
+        """)
+
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS rents (
+                id TEXT PRIMARY KEY,
+                propertyId TEXT,
+                tenantId TEXT,
+                month TEXT,
+                amount REAL,
+                baseRent REAL,
+                previousDues REAL,
+                amountPaid REAL,
+                paid TEXT,
+                paymentDate TEXT,
+                dueDate TEXT,
+                status TEXT,
+                balance REAL,
+                advancePaid REAL DEFAULT 0.0,
+                advanceCollected REAL DEFAULT 0.0,
+                paymentMethod TEXT,
+                paymentReceiver TEXT,
+                notes TEXT,
+                rentFrequency TEXT DEFAULT 'Monthly',
+                billingPeriod TEXT DEFAULT '',
+                isCropRent INTEGER DEFAULT 0,
+                cropName TEXT DEFAULT '',
+                cropQuantityDue REAL DEFAULT 0,
+                cropQuantityPaid REAL DEFAULT 0,
+                cropUnit TEXT DEFAULT 'Mann',
+                marketRatePerUnit REAL DEFAULT 0,
+                settlementMode TEXT DEFAULT ''
+            )
+        """)
+
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS expenses (
+                id TEXT PRIMARY KEY,
+                propertyId TEXT,
+                amount REAL,
+                category TEXT,
+                date TEXT,
+                notes TEXT
+            )
+        """)
+
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS settings (
+                key TEXT PRIMARY KEY,
+                value TEXT
+            )
+        """)
+        conn.commit()
 
         if not _column_exists("properties", "ownershipType"):
             cursor.execute("ALTER TABLE properties ADD COLUMN ownershipType TEXT DEFAULT 'solo'")

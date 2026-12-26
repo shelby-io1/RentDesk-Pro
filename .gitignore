@@ -3,6 +3,8 @@ node_modules/
 
 # Build output
 frontend/dist/
+build/
+dist/
 
 # Python
 __pycache__/
